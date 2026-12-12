@@ -1,0 +1,27 @@
+@import "tailwindcss";
+
+@theme {
+  --color-royal-navy: #1a154b;
+  --color-royal-navy-dark: #130f38;
+  --color-royal-gold: #c29934;
+  --color-royal-gold-hover: #ad872b;
+  --color-royal-bg: #f6f6fb;
+  --color-royal-card-bg: #ededf8;
+
+  --color-brand-50: #f6f6fb;
+  --color-brand-100: #ededf8;
+  --color-brand-200: #d9daf0;
+  --color-brand-500: #c29934;
+  --color-brand-600: #1a154b;
+  --color-brand-700: #15113e;
+  --color-brand-900: #0e0b2b;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: #f6f6fb;
+  color: #1a154b;
+}
