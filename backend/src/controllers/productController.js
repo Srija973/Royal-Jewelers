@@ -15,7 +15,8 @@ function normalizeSizes(sizes) {
 }
 
 export async function getProducts(req, res) {
-  const { search, category_id, minPrice, maxPrice, inStock, sort } = req.query;
+  const { search, category_id, material, brand, minPrice, maxPrice, inStock, sort } =
+    req.query;
 
   let categoryId = null;
   if (category_id !== undefined && category_id !== "") {
@@ -44,6 +45,8 @@ export async function getProducts(req, res) {
   const products = await findAllProducts({
     search: typeof search === "string" ? search.trim() : undefined,
     categoryId,
+    material: typeof material === "string" ? material.trim() : undefined,
+    brand: typeof brand === "string" ? brand.trim() : undefined,
     minPrice: parsedMinPrice,
     maxPrice: parsedMaxPrice,
     inStock: inStock === "true",
@@ -90,6 +93,18 @@ export async function createProductHandler(req, res) {
       typeof req.body.description === "string"
         ? req.body.description.trim() || null
         : null,
+    material:
+      typeof req.body.material === "string" && req.body.material.trim()
+        ? req.body.material.trim()
+        : "Gold",
+    brand:
+      typeof req.body.brand === "string" && req.body.brand.trim()
+        ? req.body.brand.trim()
+        : "Royal Atelier",
+    variant:
+      typeof req.body.variant === "string" && req.body.variant.trim()
+        ? req.body.variant.trim()
+        : "ring",
     price: Number(req.body.price),
     stock: Number(req.body.stock),
     imageUrl:
@@ -136,6 +151,20 @@ export async function updateProductHandler(req, res) {
   if (req.body.description !== undefined) {
     updates.description =
       req.body.description === null ? null : req.body.description.trim() || null;
+  }
+  if (req.body.material !== undefined) {
+    updates.material =
+      typeof req.body.material === "string" ? req.body.material.trim() || "Gold" : "Gold";
+  }
+  if (req.body.brand !== undefined) {
+    updates.brand =
+      typeof req.body.brand === "string"
+        ? req.body.brand.trim() || "Royal Atelier"
+        : "Royal Atelier";
+  }
+  if (req.body.variant !== undefined) {
+    updates.variant =
+      typeof req.body.variant === "string" ? req.body.variant.trim() || "ring" : "ring";
   }
   if (req.body.price !== undefined) updates.price = Number(req.body.price);
   if (req.body.stock !== undefined) updates.stock = Number(req.body.stock);

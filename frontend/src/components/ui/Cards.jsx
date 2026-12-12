@@ -1,9 +1,27 @@
 import { HeartIcon } from "../ui/Icons";
 
-function JewelryIllustration({ variant, metalColor, gemColor }) {
+const METAL_COLORS = {
+  Gold: "#caa03b",
+  Platinum: "#e2e4ef",
+  Silver: "#c4c7d4",
+};
+
+const DEFAULT_GEM_BY_TYPE = {
+  Ring: "#c2f0f7",
+  Necklace: "#1d4ed8",
+  Earrings: "#159a5b",
+  Bracelet: "#c2f0f7",
+};
+
+export function JewelryIllustration({
+  variant = "ring",
+  metalColor = "#caa03b",
+  gemColor = "#c2f0f7",
+  className = "h-24 w-24",
+}) {
   if (variant === "ring") {
     return (
-      <svg className="h-24 w-24" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+      <svg className={className} viewBox="0 0 100 100" fill="none" aria-hidden="true">
         <circle cx="50" cy="58" r="20" stroke={metalColor} strokeWidth="7.5" />
         <polygon points="50,20 62,32 50,44 38,32" fill={gemColor} />
       </svg>
@@ -12,7 +30,7 @@ function JewelryIllustration({ variant, metalColor, gemColor }) {
 
   if (variant === "necklace") {
     return (
-      <svg className="h-24 w-24" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+      <svg className={className} viewBox="0 0 100 100" fill="none" aria-hidden="true">
         <path
           d="M22 22 C30 60, 70 60, 78 22"
           stroke={metalColor}
@@ -26,7 +44,7 @@ function JewelryIllustration({ variant, metalColor, gemColor }) {
 
   if (variant === "earrings") {
     return (
-      <svg className="h-24 w-24" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+      <svg className={className} viewBox="0 0 100 100" fill="none" aria-hidden="true">
         <line
           x1="34"
           y1="20"
@@ -52,7 +70,7 @@ function JewelryIllustration({ variant, metalColor, gemColor }) {
   }
 
   return (
-    <svg className="h-24 w-24" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+    <svg className={className} viewBox="0 0 100 100" fill="none" aria-hidden="true">
       <ellipse
         cx="50"
         cy="50"
@@ -75,7 +93,18 @@ export default function Cards({
   isFavorite = false,
   onToggleFavorite,
   onAddToCart,
+  adding = false,
 }) {
+  const typeLabel = product.category_name || product.type || "Jewelry";
+  const materialLabel = product.material || "Gold";
+  const variant =
+    product.variant || typeLabel.toLowerCase().replace(/s$/, "") || "ring";
+  const metalColor =
+    product.metalColor || METAL_COLORS[materialLabel] || "#caa03b";
+  const gemColor =
+    product.gemColor || DEFAULT_GEM_BY_TYPE[typeLabel] || "#c2f0f7";
+  const outOfStock = typeof product.stock === "number" && product.stock <= 0;
+
   return (
     <article className="flex flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-2xs transition-shadow hover:shadow-md">
       <div className="relative flex h-36 items-center justify-center rounded-xl bg-[#ededf8]">
@@ -93,9 +122,9 @@ export default function Cards({
         </button>
 
         <JewelryIllustration
-          variant={product.variant}
-          metalColor={product.metalColor}
-          gemColor={product.gemColor}
+          variant={variant}
+          metalColor={metalColor}
+          gemColor={gemColor}
         />
       </div>
 
@@ -103,20 +132,21 @@ export default function Cards({
         <div>
           <h2 className="text-sm font-bold text-[#1a154b]">{product.name}</h2>
           <p className="mt-0.5 text-xs text-slate-500">
-            {product.material} &middot; {product.type}
+            {materialLabel} &middot; {typeLabel}
           </p>
         </div>
 
         <div className="mt-4 flex items-center justify-between gap-2">
           <span className="text-base font-bold text-[#c29934]">
-            ${product.price.toLocaleString()}
+            ${Number(product.price).toLocaleString()}
           </span>
           <button
             type="button"
+            disabled={outOfStock || adding}
             onClick={() => onAddToCart?.(product)}
-            className="cursor-pointer rounded-lg bg-[#1a154b] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#130f38]"
+            className="cursor-pointer rounded-lg bg-[#1a154b] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#130f38] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            Add to cart
+            {outOfStock ? "Out of stock" : adding ? "Adding..." : "Add to cart"}
           </button>
         </div>
       </div>

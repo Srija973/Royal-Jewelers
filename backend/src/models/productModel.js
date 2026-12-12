@@ -7,6 +7,9 @@ export async function createProductsTable() {
       category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL,
       name VARCHAR(150) NOT NULL,
       description TEXT,
+      material VARCHAR(60) NOT NULL DEFAULT 'Gold',
+      brand VARCHAR(100) NOT NULL DEFAULT 'Royal Atelier',
+      variant VARCHAR(30) NOT NULL DEFAULT 'ring',
       price NUMERIC(10, 2) NOT NULL CHECK (price >= 0),
       stock INTEGER NOT NULL DEFAULT 0 CHECK (stock >= 0),
       image_url TEXT,
@@ -14,6 +17,13 @@ export async function createProductsTable() {
       created_at TIMESTAMP NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMP NOT NULL DEFAULT NOW()
     )
+  `);
+
+  await pool.query(`
+    ALTER TABLE products
+      ADD COLUMN IF NOT EXISTS material VARCHAR(60) NOT NULL DEFAULT 'Gold',
+      ADD COLUMN IF NOT EXISTS brand VARCHAR(100) NOT NULL DEFAULT 'Royal Atelier',
+      ADD COLUMN IF NOT EXISTS variant VARCHAR(30) NOT NULL DEFAULT 'ring'
   `);
 }
 
@@ -27,6 +37,8 @@ const SORT_OPTIONS = {
 export async function findAllProducts({
   search,
   categoryId,
+  material,
+  brand,
   minPrice,
   maxPrice,
   inStock,
@@ -38,13 +50,23 @@ export async function findAllProducts({
   if (search) {
     params.push(`%${search}%`);
     conditions.push(
-      `(p.name ILIKE $${params.length} OR COALESCE(p.description, '') ILIKE $${params.length} OR COALESCE(c.name, '') ILIKE $${params.length})`,
+      `(p.name ILIKE $${params.length} OR COALESCE(p.description, '') ILIKE $${params.length} OR COALESCE(p.brand, '') ILIKE $${params.length} OR COALESCE(p.material, '') ILIKE $${params.length} OR COALESCE(c.name, '') ILIKE $${params.length})`,
     );
   }
 
   if (categoryId) {
     params.push(categoryId);
     conditions.push(`p.category_id = $${params.length}`);
+  }
+
+  if (material) {
+    params.push(material);
+    conditions.push(`LOWER(p.material) = LOWER($${params.length})`);
+  }
+
+  if (brand) {
+    params.push(brand);
+    conditions.push(`LOWER(p.brand) = LOWER($${params.length})`);
   }
 
   if (minPrice !== undefined && minPrice !== null) {
@@ -72,6 +94,9 @@ export async function findAllProducts({
        c.name AS category_name,
        p.name,
        p.description,
+       p.material,
+       p.brand,
+       p.variant,
        p.price::float AS price,
        p.stock,
        p.image_url,
@@ -96,6 +121,9 @@ export async function findProductById(id) {
        c.name AS category_name,
        p.name,
        p.description,
+       p.material,
+       p.brand,
+       p.variant,
        p.price::float AS price,
        p.stock,
        p.image_url,
@@ -114,16 +142,30 @@ export async function createProduct({
   categoryId = null,
   name,
   description = null,
+  material = "Gold",
+  brand = "Royal Atelier",
+  variant = "ring",
   price,
   stock = 0,
   imageUrl = null,
   sizes = [],
 }) {
   const result = await pool.query(
-    `INSERT INTO products (category_id, name, description, price, stock, image_url, sizes)
-     VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb)
+    `INSERT INTO products (category_id, name, description, material, brand, variant, price, stock, image_url, sizes)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb)
      RETURNING id`,
-    [categoryId, name, description, price, stock, imageUrl, JSON.stringify(sizes)],
+    [
+      categoryId,
+      name,
+      description,
+      material,
+      brand,
+      variant,
+      price,
+      stock,
+      imageUrl,
+      JSON.stringify(sizes),
+    ],
   );
   return findProductById(result.rows[0].id);
 }
@@ -133,6 +175,9 @@ export async function updateProduct(id, fields) {
     category_id: "category_id",
     name: "name",
     description: "description",
+    material: "material",
+    brand: "brand",
+    variant: "variant",
     price: "price",
     stock: "stock",
     image_url: "image_url",

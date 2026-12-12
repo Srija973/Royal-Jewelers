@@ -52,12 +52,15 @@ async function seed() {
       );
       if (existingProd.rowCount === 0) {
         await pool.query(
-          `INSERT INTO products (category_id, name, description, price, stock, image_url, sizes)
-           VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb)`,
+          `INSERT INTO products (category_id, name, description, material, brand, variant, price, stock, image_url, sizes)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb)`,
           [
             categoryMap.get(prod.category) || null,
             prod.name,
             prod.description,
+            prod.material,
+            prod.brand,
+            prod.variant,
             prod.price,
             prod.stock,
             prod.image_url,

@@ -1,25 +1,34 @@
 import { useState } from "react";
-import { NavLink, Link } from "react-router-dom";
+import { NavLink, Link, useNavigate } from "react-router-dom";
 import Container from "./Container";
 import { RoyalJewelersLogo } from "../ui/Icons";
+import { useAuth } from "../../hooks/useAuth";
 
-export default function Navbar({ cartCount = 2 }) {
+export default function Navbar() {
   const [open, setOpen] = useState(false);
+  const { user, cartCount, logout } = useAuth();
+  const navigate = useNavigate();
 
   const navItems = [
-    { label: "Shop", to: "/", end: true },
+    { label: "Home", to: "/", end: true },
+    { label: "Shop", to: "/dashboard" },
     { label: "My orders", to: "/orders" },
-    { label: "Admin", to: "/admin" },
+    ...(user?.role === "admin" ? [{ label: "Admin", to: "/admin" }] : []),
     { label: `Cart (${cartCount})`, to: "/cart" },
-    { label: "Sign in", to: "/login" },
   ];
 
   const linkClass = ({ isActive }) =>
-    `rounded-md px-3.5 py-1.5 text-xs sm:text-sm font-medium transition-colors ${
+    `rounded-md px-3 py-1.5 text-xs sm:text-sm font-medium transition-colors ${
       isActive
         ? "bg-white/15 text-white"
         : "text-slate-200 hover:bg-white/10 hover:text-white"
     }`;
+
+  async function handleLogout() {
+    await logout();
+    setOpen(false);
+    navigate("/");
+  }
 
   return (
     <header className="sticky top-0 z-30 bg-[#1a154b] text-white shadow-xs">
@@ -32,7 +41,7 @@ export default function Navbar({ cartCount = 2 }) {
           <span className="font-serif">Royal Jewelers</span>
         </Link>
 
-        <nav className="hidden items-center gap-2 md:flex">
+        <nav className="hidden items-center gap-1.5 md:flex">
           {navItems.map((item) => (
             <NavLink
               key={item.to}
@@ -43,6 +52,25 @@ export default function Navbar({ cartCount = 2 }) {
               {item.label}
             </NavLink>
           ))}
+
+          {user ? (
+            <div className="ml-2 flex items-center gap-2 border-l border-white/15 pl-3">
+              <span className="text-xs font-medium text-[#e6c770]">
+                {user.name}
+              </span>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="cursor-pointer rounded-md bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+              >
+                Sign out
+              </button>
+            </div>
+          ) : (
+            <NavLink to="/login" className={linkClass}>
+              Sign in
+            </NavLink>
+          )}
         </nav>
 
         <button
@@ -70,6 +98,24 @@ export default function Navbar({ cartCount = 2 }) {
                 {item.label}
               </NavLink>
             ))}
+
+            {user ? (
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="mt-1 cursor-pointer rounded-md bg-white/10 px-3 py-2 text-left text-xs font-semibold text-white hover:bg-white/20"
+              >
+                Sign out ({user.name})
+              </button>
+            ) : (
+              <NavLink
+                to="/login"
+                onClick={() => setOpen(false)}
+                className={linkClass}
+              >
+                Sign in
+              </NavLink>
+            )}
           </Container>
         </div>
       )}

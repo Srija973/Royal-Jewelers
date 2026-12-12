@@ -1,13 +1,17 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import AuthCard from "../components/auth/AuthCard";
 import Input from "../components/ui/Input";
 import PasswordInput from "../components/ui/PasswordInput";
 import Button from "../components/ui/Button";
 import Alert from "../components/ui/Alert";
 import { validateRegister } from "../utils/validators";
+import { useAuth } from "../hooks/useAuth";
 
 export default function Register() {
+  const { register } = useAuth();
+  const navigate = useNavigate();
+
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -16,7 +20,8 @@ export default function Register() {
     agreeTerms: false,
   });
   const [errors, setErrors] = useState({});
-  const [statusMessage, setStatusMessage] = useState("");
+  const [serverError, setServerError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   function handleChange(e) {
     const { name, type, value, checked } = e.target;
@@ -26,15 +31,31 @@ export default function Register() {
     }));
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
-    setStatusMessage("");
+    setServerError("");
     const nextErrors = validateRegister(form);
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
-    console.log("Valid Royal Jewelers register:", form);
-    setStatusMessage("Form validated (backend registration ready to connect).");
+    setSubmitting(true);
+    try {
+      await register({
+        name: form.name.trim(),
+        email: form.email.trim(),
+        password: form.password,
+      });
+      navigate("/login", {
+        replace: true,
+        state: {
+          registeredMessage: "Account created successfully. Please sign in.",
+        },
+      });
+    } catch (err) {
+      setServerError(err.message || "Could not create account");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -51,7 +72,7 @@ export default function Register() {
       }
     >
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3.5">
-        <Alert type="success">{statusMessage}</Alert>
+        <Alert type="error">{serverError}</Alert>
 
         <Input
           id="name"
@@ -120,8 +141,13 @@ export default function Register() {
           )}
         </div>
 
-        <Button type="submit" variant="gold" className="mt-1 w-full">
-          Create account
+        <Button
+          type="submit"
+          variant="gold"
+          disabled={submitting}
+          className="mt-1 w-full"
+        >
+          {submitting ? "Creating account..." : "Create account"}
         </Button>
       </form>
     </AuthCard>
